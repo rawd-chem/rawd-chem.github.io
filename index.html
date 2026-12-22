@@ -1154,12 +1154,15 @@ function solutionPanel(l,p){
   </div>`;
 }
 function labPicker(l,cur){
-  const labs=l.labs||[], pick=labs.find(x=>`${x.n}. ${x.t}`===cur);
+  const labs=l.labs||[], pick=labs.find(x=>`${x.n}. ${x.t}`===cur), open=!pick||S.v.labOpen===l.id;
   const groups=[]; labs.forEach(x=>{ let g=groups.find(y=>y.k===x.ls); if(!g) groups.push(g={k:x.ls,a:[]}); g.a.push(x); });
-  return `<label class="f" for="solF0">${esc((l.fields||[])[0]||'التجربة')}<select class="in" id="solF0" data-solf="${l.id}|0" data-labpick="1"><option value="">اختاري تجربة…</option>${groups.map(g=>`<optgroup label="${esc(g.k)}">${g.a.map(x=>{ const v=`${x.n}. ${x.t}`; return `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
-    ${pick?`<div class="stack" style="gap:10px">
-      <div class="row" style="gap:8px;flex-wrap:wrap">${pick.sim?`<a class="btn primary" href="${esc(pick.sim)}" target="_blank" rel="noopener">${ICON('flask',18)} افتحي المحاكاة</a>`:''}${pick.ws?`<a class="btn" href="https://drive.google.com/file/d/${esc(pick.ws)}/view" target="_blank" rel="noopener">${ICON('book',18)} افتحي ورقة العمل</a>`:''}</div>
-      ${pick.ws?`<div><small class="muted">التقرير السريع: نفّذي التجربة على المحاكاة، واحلّي التقرير على ورقة أو على الصورة، ثم صوّريه وأرسليه.</small><iframe src="https://drive.google.com/file/d/${esc(pick.ws)}/preview" title="التقرير السريع" style="width:100%;height:70vh;min-height:420px;border:1px solid var(--line);border-radius:14px;background:#fff" allow="autoplay"></iframe></div>`:''}
+  const list=`<div class="labl">${groups.map(g=>`<div class="labg"><div class="labgh">${esc(g.k)}</div>${g.a.map(x=>{ const v=`${x.n}. ${x.t}`, on=v===cur; return `<button type="button" class="labi ${on?'on':''}" data-act="labpick" data-id="${l.id}" data-v="${esc(v)}"><span class="labn">${x.n}</span><span class="labt">${esc(x.t)}</span>${on?ICON('check',18):''}</button>`; }).join('')}</div>`).join('')}</div>`;
+  return `<style>.labl{display:flex;flex-direction:column;gap:14px;max-height:62vh;overflow:auto;padding:2px}.labgh{font-weight:800;font-size:14px;color:var(--muted,#667);margin:0 4px 6px}.labi{display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:14px;padding:11px 12px;margin-bottom:7px;font:inherit;cursor:pointer;color:inherit}.labi.on{border-color:#4B3FC4;background:#F1EFFF}.labn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#EEF2FF;color:#1D3C9B;font-weight:800;font-size:14px}.labt{flex:1;line-height:1.5}.labsel{display:flex;align-items:center;gap:10px;border:1.5px solid #4B3FC4;background:#F1EFFF;border-radius:14px;padding:12px}</style>
+  <div class="f"><b>${esc((l.fields||[])[0]||'التجربة')}</b></div>
+  ${pick&&!open?`<div class="labsel"><span class="labn">${pick.n}</span><span class="labt"><b>${esc(pick.t)}</b><br><small class="muted">${esc(pick.ls)}</small></span><button type="button" class="btn sm ghost" data-act="labchange" data-id="${l.id}">تغيير</button></div>`:list}
+    ${pick&&!open?`<div class="stack" style="gap:10px">
+      <div class="row" style="gap:8px;flex-wrap:wrap">${pick.sim?`<a class="btn primary" href="${esc(pick.sim)}" target="_blank" rel="noopener">${ICON('flask',18)} افتحي المحاكاة</a>`:''}${pick.ws?`<a class="btn" href="https://drive.google.com/thumbnail?id=${esc(pick.ws)}&sz=w2000" target="_blank" rel="noopener">${ICON('book',18)} كبّري التقرير السريع</a>`:''}</div>
+      ${pick.ws?`<div><small class="muted">حلّي الصفحة الأولى فقط (التقرير السريع) على ورقة أو على الصورة، ثم صوّريها وأرسليها.</small><a href="https://drive.google.com/thumbnail?id=${esc(pick.ws)}&sz=w2000" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(pick.ws)}&sz=w1400" alt="التقرير السريع" loading="lazy" style="display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:14px;background:#fff" onerror="this.outerHTML='<div class=&quot;fb&quot;>تعذّر عرض التقرير، افتحيه من زر «كبّري التقرير السريع».</div>'"></a></div>`:''}
     </div>`:''}`;
 }
 const qsetOf = (l,q) => (q&&q.mode==='post') ? (l.post||[]) : (l.quiz||[]);
@@ -1615,6 +1618,8 @@ const A = {
   retaketest(){ S.v.retake=true; S.v.quiz=null; render(); },
   retry(){ const p=(prog(S.v.sid).lessons||{})[S.v.lid]||{}; if(!p.passed) S.v.watched[S.v.lid]=false; S.v.quiz={lid:S.v.lid,ans:{},done:false,score:null}; render(); scrollTo(0,0); },
   clearsol(){ S.v.pendingPhotos=[]; render(); },
+  labpick(e){ const lid=e.dataset.id; S.v.solDraft=S.v.solDraft||{}; (S.v.solDraft[lid]=S.v.solDraft[lid]||{})[0]=e.dataset.v; S.v.labOpen=null; render(); },
+  labchange(e){ S.v.labOpen=e.dataset.id; render(); },
   async sendsol(e){ const lid=e.dataset.id, l=S.data.lessons[lid], pend=S.v.pendingPhotos||[], dr=(S.v.solDraft||{})[lid]||{}, old=(prog(S.v.sid).lessons||{})[lid]||{};
     const answers={}; (l.fields||[]).forEach((_,i)=>answers[i]=(dr[i]??(old.answers||{})[i]??'').trim());
     if((l.fields||[]).length && (l.fields||[]).some((_,i)=>!answers[i])){ toast('املئي كل الحقول قبل الإرسال'); return; }
