@@ -653,12 +653,12 @@ const examTxt = e => `${e.score}${e.max?` من ${e.max}`:''}`;
 const students = () => Object.values(S.data.students).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const lessons = () => Object.values(S.data.lessons).sort((a,b)=>((a.order??1e9)-(b.order??1e9))||((a.createdAt||0)-(b.createdAt||0)));
 function lockedIds(st){ const out=new Set(); if(st.test) return out; const a=assigned(st), p=prog(st.id).lessons||{};
-  if(st.enrichAfterPlan && planRemedial(st).some(l=>!p[l.id]?.passed)) a.enrich.forEach(l=>out.add(l.id));
+  if(st.enrichAfterPlan && planRemedial(st).some(l=>!p[l.id]?.passed)) a.enrich.filter(l=>!l.forAll).forEach(l=>out.add(l.id));
   if(!settings().sequential) return out;
-  for(const arr of [a.remedial,a.enrich.filter(l=>!l.anyOrder)]){ let blocked=false; for(const l of arr){ if(blocked) out.add(l.id); else if(!p[l.id]?.passed) blocked=true; } }
+  for(const arr of [a.remedial,a.enrich.filter(l=>!l.anyOrder&&!l.forAll)]){ let blocked=false; for(const l of arr){ if(blocked) out.add(l.id); else if(!p[l.id]?.passed) blocked=true; } }
   return out; }
 const planRemedial = st => { const weak=new Set((st.weaknesses||[]).map(norm)); return lessons().filter(l=>l.type==='remedial' && +l.grade===+st.grade && weak.has(norm(l.skill))); };
-const enrichWaiting = st => { const a=assigned(st), p=prog(st.id).lessons||{}; return !st.test && !!st.enrichAfterPlan && a.enrich.length>0 && planRemedial(st).some(l=>!p[l.id]?.passed); };
+const enrichWaiting = st => { const a=assigned(st), p=prog(st.id).lessons||{}; return !st.test && !!st.enrichAfterPlan && a.enrich.some(l=>!l.forAll) && planRemedial(st).some(l=>!p[l.id]?.passed); };
 const prog = sid => S.data.progress[sid] || {id:sid,lessons:{},seen:0};
 function assigned(st){
   const L = lessons();
@@ -667,7 +667,7 @@ function assigned(st){
     remedial: L.filter(l=>l.type==='remedial' && +l.grade===+st.grade && (st.test||weak.has(norm(l.skill))) && isLive(l,st)),
     tahsili: L.filter(l=>l.type==='tahsili' && (+l.grade===0 || +l.grade===+st.grade) && isLive(l,st)),
     exam: L.filter(l=>examFor(l,st) && ((l.quiz||[]).length || l.paper)),
-    enrich: (st.excellent||st.enrichOn||st.test) ? L.filter(l=>l.type==='enrich' && (+l.grade===0 || +l.grade===+st.grade) && isLive(l,st) && (st.test || !(l.forIds||[]).length || l.forIds.includes(st.id))) : [],
+    enrich: L.filter(l=>l.type==='enrich' && (+l.grade===0 || +l.grade===+st.grade) && isLive(l,st) && (st.test || l.forAll || ((st.excellent||st.enrichOn) && (!(l.forIds||[]).length || l.forIds.includes(st.id))))),
   };
 }
 function statsOf(st){
@@ -675,14 +675,14 @@ function statsOf(st){
   const weakN = new Set((st.weaknesses||[]).map(norm));
   const credit = (st.test||st.tested===false) ? 0 : 100*new Set(lessons().filter(l=>l.type==='remedial' && +l.grade===+st.grade && l.skill && !weakN.has(norm(l.skill))).map(l=>norm(l.skill))).size;
   const part = arr => { const done = arr.filter(l=>p[l.id]?.passed).length; return {done,total:arr.length,pct:arr.length?Math.round(done/arr.length*100):0}; };
-  const all = [...a.remedial,...a.tahsili,...a.enrich], planL = [...a.remedial,...a.enrich];
+  const all = [...a.remedial,...a.tahsili,...a.enrich], planL = [...a.remedial,...a.enrich.filter(l=>!l.forAll)];
   const tried = all.filter(l=>p[l.id]?.attempts);
   const avg = tried.length ? Math.round(tried.reduce((s,l)=>s+p[l.id].best,0)/tried.length) : null;
   const points = credit + all.reduce((s,l)=>s+(l.type==='tahsili'?(hasPost(l)?(p[l.id]?.postScore??0):p[l.id]?.attempts?(p[l.id].first??p[l.id].best??0):0):p[l.id]?.passed?p[l.id].best*(l.type==='enrich'?2:1):0),0);
   const last = Math.max(0,...Object.values(p).map(x=>x.at||0));
   const skillsDone = new Set(a.remedial.filter(l=>p[l.id]?.passed).map(l=>norm(l.skill)));
   const perfect = all.filter(l=>p[l.id]?.best===100).length;
-  return {a, credit, rem:part(a.remedial), tah:part(a.tahsili), enr:part(a.enrich), all:part(planL), avg, points, last, tried:tried.length, skillsDone, perfect};
+  return {a, credit, rem:part(a.remedial), tah:part(a.tahsili), enr:part(a.enrich.filter(l=>!l.forAll)), all:part(planL), avg, points, last, tried:tried.length, skillsDone, perfect};
 }
 const impOf = (l,pp) => { if(!pp||pp.postOk==null||!pp.attempts) return null; const n=(l.quiz||[]).length, pre=pp.firstOk??Math.round((pp.first??0)*n/100); return (pp.postOk/(pp.postN||(l.post||[]).length) - pre/n)*100; };
 function badgesOf(st,x){ x=x||statsOf(st); const b=[], p=prog(st.id).lessons||{};
@@ -962,13 +962,16 @@ function studentView(){
 function planView(){
   const st=S.data.students[S.v.sid], x=statsOf(st), lk=lockedIds(st), p=prog(st.id).lessons||{};
   const remLeft=x.a.remedial.filter(l=>!p[l.id]?.passed).length;
-  const trk=x.a.enrich.find(l=>l.track)?.track||'مسار التميّز', free=x.a.enrich.length&&x.a.enrich.every(l=>l.anyOrder);
+  const en=x.a.enrich.filter(l=>!l.forAll), labs=x.a.enrich.filter(l=>l.forAll);
+  const trk=en.find(l=>l.track)?.track||'مسار التميّز', free=en.length&&en.every(l=>l.anyOrder);
   const secs=[];
   if(x.a.remedial.length||planOf(st)==='remedial') secs.push(`<section class="sect"><div class="page-h">${ICON('sprout',28,'grad-ic')}<div><h1>خطتي العلاجية</h1><p class="muted">${!x.a.remedial.length?'ستظهر مهاراتك فور إضافة شروحها':remLeft?`${remLeft===1?'مهارة واحدة':remLeft===2?'مهارتان':remLeft+' مهارات'} بحاجة للاستعادة`:'أتقنتِ كل مهارات خطتك'}</p></div></div>
     ${x.a.remedial.map(l=>skillCard(l,st,lk)).join('')}</section>`);
-  if((st.excellent||st.enrichOn||st.test)&&planOf(st)!=='untested'&&x.a.enrich.length) secs.push(`<section class="sect"><div class="page-h">${ICON('gem',28,'grad-ic')}<div><h2>${esc(trk)}</h2><p class="muted">${free?'أنشطة مستقلة بأي ترتيب، ولكل نشاط شارته.':'تحديات بالترتيب، وكل تحدٍّ يمنحك ضعف النقاط.'}</p></div></div>
+  if((st.excellent||st.enrichOn||st.test)&&planOf(st)!=='untested'&&en.length) secs.push(`<section class="sect"><div class="page-h">${ICON('gem',28,'grad-ic')}<div><h2>${esc(trk)}</h2><p class="muted">${free?'أنشطة مستقلة بأي ترتيب، ولكل نشاط شارته.':'تحديات بالترتيب، وكل تحدٍّ يمنحك ضعف النقاط.'}</p></div></div>
     ${enrichWaiting(st)?`<div class="card notice">${ICON('lock',24)}<div><b>يُفتح بعد إتمام خطتك العلاجية</b><p>أنتِ قريبة!</p></div></div>`:''}
-    ${x.a.enrich.map(l=>skillCard(l,st,lk)).join('')}</section>`);
+    ${en.map(l=>skillCard(l,st,lk)).join('')}</section>`);
+  if(labs.length) secs.push(`<section class="sect"><div class="page-h">${ICON('flask',28,'grad-ic')}<div><h2>المختبر الافتراضي</h2><p class="muted">اختاري تجربة من مقررك، نفّذيها على المحاكاة، ثم أرسلي صورة تقريرك السريع.</p></div></div>
+    ${labs.map(l=>skillCard(l,st,lk)).join('')}</section>`);
   return secs.join('')||`<div class="card notice">${ICON('plan',26)}<div><b>لا توجد مهارات بعد</b><p>${planOf(st)==='untested'?'ستظهر خطتك بعد الاختبار.':'ستظهر هنا المهارات فور إضافتها.'}</p></div></div>`;
 }
 function tahsiliView(){
@@ -1027,7 +1030,7 @@ function goalsOf(l){ const m=(l.desc||'').match(/الأهداف:\s*([^\n]+)/); i
 function descShort(l){ return (l.desc||'').split('\n').filter(x=>!/^الأهداف|^يعالج|^بعد الفيديو/.test(x))[0]||''; }
 function videoBlock(l,p){
   const id=ytId(l.youtube), st=S.data.students[S.v.sid];
-  if(!id) return l.type!=='tahsili'&&l.type!=='exam'&&(st?.test||S.v.teacher)?`<div class="vph">${ICON('video',22)} لم يُضف رابط الفيديو بعد. لن يظهر هذا الدرس للطالبات حتى تضيفيه.</div>`:'';
+  if(!id) return l.type!=='tahsili'&&l.type!=='exam'&&!l.labs&&(st?.test||S.v.teacher)?`<div class="vph">${ICON('video',22)} لم يُضف رابط الفيديو بعد. لن يظهر هذا الدرس للطالبات حتى تضيفيه.</div>`:'';
   if(S.v.playing===l.id && !IN_CLAUDE) return `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1" title="${esc(l.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
   const thumb=`<img class="vthumb" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`;
   const inner=`${thumb}<span class="vshade"></span><span class="vplay">${ICON('play',30)}</span><span class="vcap">${ICON('video',16)} شرح المهارة</span>`;
@@ -1142,13 +1145,22 @@ function solutionPanel(l,p){
     ${p.rubricTotal!=null&&l.rubric?`<p><b>تقييم المعلمة: ${p.rubricTotal} من ${l.rubric.reduce((s,r)=>s+r.max,0)}</b></p>`:''}
     <p style="white-space:pre-wrap">${esc(l.task||'')}</p>
     ${l.rubric?`<details><summary class="muted" style="cursor:pointer">معايير التقييم</summary><ul>${l.rubric.map(r=>`<li>${esc(r.c)} (${r.max} درجة): ${esc(r.d||'')}</li>`).join('')}</ul><p class="muted" style="font-size:14px">تُمنح الشارة عند ${l.rubricPass} فأكثر.</p></details>`:''}
-    ${fields.map((f,i)=>`<label class="f" for="solF${i}">${esc(f)}<textarea class="in" id="solF${i}" data-solf="${l.id}|${i}" style="min-height:70px">${esc(dr[i]??ans[i]??'')}</textarea></label>`).join('')}
+    ${fields.map((f,i)=>l.labs&&i===0?labPicker(l,dr[0]??ans[0]??''):`<label class="f" for="solF${i}">${esc(f)}<textarea class="in" id="solF${i}" data-solf="${l.id}|${i}" style="min-height:70px">${esc(dr[i]??ans[i]??'')}</textarea></label>`).join('')}
     ${ph.length?`<div><small class="muted">الصور المرسلة ${fmtDate(p.subAt||p.photosAt)}:</small>${attHtml(ph.map((id,i)=>({name:'صورة '+(i+1),kind:'image',fileId:id})))}</div>`:''}
     ${l.noPhoto?'':`${inApp()?'<div class="fb">إذا لم تفتح الصور، افتحي المنصة في متصفح Chrome أو Safari (من القائمة ⋮ أو ⋯ اختاري «فتح في المتصفح»).</div>':''}<label class="btn" for="solIn" style="width:fit-content">${ICON('camera',20)} ${ph.length?'صور جديدة بدل السابقة':(l.photoReq?'صوّري (مطلوب)':'أضيفي صورة (اختياري)')}</label>
     <input id="solIn" type="file" accept="image/*" multiple hidden>`}
     ${pend.length?`<div class="atts">${pend.map((d,i)=>`<div class="attimg"><img src="${d}" alt="صورة ${i+1}"></div>`).join('')}</div><div><button class="btn sm ghost" data-act="clearsol">إلغاء الصور</button></div>`:''}
     ${(canSend||fields.length)&&p.review!=='accepted'?`<div class="row"><button class="btn primary" data-act="sendsol" data-id="${l.id}">${p.subAt?'إعادة الإرسال للمعلمة':'إرسال للمعلمة'}</button></div>`:''}
   </div>`;
+}
+function labPicker(l,cur){
+  const labs=l.labs||[], pick=labs.find(x=>`${x.n}. ${x.t}`===cur);
+  const groups=[]; labs.forEach(x=>{ let g=groups.find(y=>y.k===x.ls); if(!g) groups.push(g={k:x.ls,a:[]}); g.a.push(x); });
+  return `<label class="f" for="solF0">${esc((l.fields||[])[0]||'التجربة')}<select class="in" id="solF0" data-solf="${l.id}|0" data-labpick="1"><option value="">اختاري تجربة…</option>${groups.map(g=>`<optgroup label="${esc(g.k)}">${g.a.map(x=>{ const v=`${x.n}. ${x.t}`; return `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
+    ${pick?`<div class="stack" style="gap:10px">
+      <div class="row" style="gap:8px;flex-wrap:wrap">${pick.sim?`<a class="btn primary" href="${esc(pick.sim)}" target="_blank" rel="noopener">${ICON('flask',18)} افتحي المحاكاة</a>`:''}${pick.ws?`<a class="btn" href="https://drive.google.com/file/d/${esc(pick.ws)}/view" target="_blank" rel="noopener">${ICON('book',18)} افتحي ورقة العمل</a>`:''}</div>
+      ${pick.ws?`<div><small class="muted">التقرير السريع: نفّذي التجربة على المحاكاة، واحلّي التقرير على ورقة أو على الصورة، ثم صوّريه وأرسليه.</small><iframe src="https://drive.google.com/file/d/${esc(pick.ws)}/preview" title="التقرير السريع" style="width:100%;height:70vh;min-height:420px;border:1px solid var(--line);border-radius:14px;background:#fff" allow="autoplay"></iframe></div>`:''}
+    </div>`:''}`;
 }
 const qsetOf = (l,q) => (q&&q.mode==='post') ? (l.post||[]) : (l.quiz||[]);
 const hasPost = l => l.type==='tahsili' && (l.post||[]).length>0;
@@ -1658,6 +1670,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{ if(ev.target.id==='xGrade'||ev.target.id==='xCh'){ const r=M.querySelector('#xRows'); if(r) r.innerHTML=examRows(M.querySelector('#xGrade').value,M.querySelector('#xCh').value); } });
 document.addEventListener('change',async ev=>{ if(ev.target.id!=='solIn') return; const fs=[...ev.target.files].slice(0,3); if(!fs.length) return; toast('جارٍ تجهيز الصور…'); const ok=[]; let bad=null; for(const f of fs){ try{ ok.push(await shrinkImage(f,270000)); }catch(err){ bad=photoErr(f,err); } } if(ok.length) S.v.pendingPhotos=ok; render(); if(bad) toast(bad); else { toast('جُهّزت الصورة ✓ اضغطي «إرسال للمعلمة» لإكمال الإرسال'); setTimeout(()=>{ const b=document.querySelector('[data-act=sendsol]'); if(b){ b.scrollIntoView({block:'center',behavior:'smooth'}); b.classList.add('pulse'); } },150); } });
 document.addEventListener('input',ev=>{ const sf=ev.target.dataset?.solf; if(sf){ const [lid,i]=sf.split('|'); S.v.solDraft=S.v.solDraft||{}; (S.v.solDraft[lid]=S.v.solDraft[lid]||{})[i]=ev.target.value; } if(ev.target.id==='nameIn') S.v.nameDraft=ev.target.value; });
+document.addEventListener('change',ev=>{ if(ev.target.dataset?.labpick){ const [lid,i]=ev.target.dataset.solf.split('|'); S.v.solDraft=S.v.solDraft||{}; (S.v.solDraft[lid]=S.v.solDraft[lid]||{})[i]=ev.target.value; render(); } });
 document.addEventListener('change',ev=>{ if(ev.target.id==='sGrade'){ const box=M.querySelector('#sSkills'); const sel=[...box.querySelectorAll('input:checked')].map(i=>i.value); box.innerHTML=skillCheckboxes(+ev.target.value,sel); } });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&!M.hidden) closeModal(); });
 document.addEventListener('submit',async ev=>{
