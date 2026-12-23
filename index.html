@@ -739,17 +739,17 @@ async function bootFirebase(){
   const fs = firebase.firestore();
   // attachments are fetched one by one when a message shows them, not all at start
   const LIVE=COLS.filter(c=>c!=='files');
-  let first=0;
-  await new Promise(res=>{
-    LIVE.forEach(c=>fs.collection('rawd_'+c).onSnapshot(snap=>{
-      const m={}; snap.forEach(d=>{ m[d.id]=Object.assign({id:d.id},d.data()); });
-      applySnap(c,m); if(++first===LIVE.length) res();
-    },err=>{ console.warn(err); if(++first===LIVE.length) res(); }));
+  // تخفيف القراءات: الطالبة تقرأ البيانات مرة واحدة عند الفتح بدل المتابعة الحية لكل تغيير عند كل الطالبات.
+  // المعلمة فقط تُفعَّل لها المتابعة الحية عند دخول لوحتها (startLive).
+  const toMap=snap=>{ const m={}; snap.forEach(d=>{ m[d.id]=Object.assign({id:d.id},d.data()); }); return m; };
+  await new Promise(res=>{ let first=0;
+    LIVE.forEach(c=>fs.collection('rawd_'+c).get().then(snap=>applySnap(c,toMap(snap))).catch(err=>console.warn(err)).finally(()=>{ if(++first===LIVE.length) res(); }));
     setTimeout(res,8000);
   });
+  S.startLive=()=>{ if(S.live) return; S.live=true; LIVE.forEach(c=>fs.collection('rawd_'+c).onSnapshot(snap=>applySnap(c,toMap(snap)),err=>console.warn(err))); };
   S.fetchFile = id=>fs.collection('rawd_files').doc(id).get().then(d=>{ S.data.files={...S.data.files,[id]:d.exists?Object.assign({id},d.data()):{id,missing:true}}; scheduleRender(); }).catch(()=>{ S.data.files={...S.data.files,[id]:{id,missing:true}}; scheduleRender(); });
-  Store.set = async (c,id,d)=>{ await fs.collection('rawd_'+c).doc(id).set(JSON.parse(JSON.stringify(d))); if(c==='files') S.data.files={...S.data.files,[id]:Object.assign({id},d)}; };
-  Store.del = (c,id)=>fs.collection('rawd_'+c).doc(id).delete();
+  Store.set = async (c,id,d)=>{ const v=JSON.parse(JSON.stringify(d)); await fs.collection('rawd_'+c).doc(id).set(v); S.data[c]={...(S.data[c]||{}),[id]:Object.assign({id},v)}; scheduleRender(); };
+  Store.del = async (c,id)=>{ await fs.collection('rawd_'+c).doc(id).delete(); const m={...(S.data[c]||{})}; delete m[id]; S.data[c]=m; scheduleRender(); };
   Store.get = (c,id)=>fs.collection('rawd_'+c).doc(id).get().then(d=>d.exists?d.data():null);
   S.mode='firebase'; return true;
 }
@@ -865,7 +865,7 @@ function bottomNav(){
   return `<nav class="bnav${assigned(st).tahsili.length?' n5':''}" aria-label="التنقل">${it('home','home','الرئيسية',sc==='student')}${it('plan','plan','خطتي',sc==='plan')}${assigned(st).tahsili.length?it('tahsili','target','التحصيلي',sc==='tahsili'):''}${it('board','trophy','لوحة الشرف',sc==='board')}${it('profile','user','ملفي',['profile','messages','achievements','about'].includes(sc))}</nav>`;
 }
 function render(){
-  pending=false; relFix();
+  pending=false; relFix(); if(S.v.teacher && S.startLive) S.startLive();
   const v=S.v, el=document.getElementById('app');
   const st = v.sid && S.data.students[v.sid];
   if(v.sid && !st && S.mode!=='loading'){ v.sid=null; v.screen='home'; }
@@ -1186,7 +1186,10 @@ function qHtml(qq,i,q){
   return `<div class="q"><h3>${i+1}. ${esc(qq.q)}</h3>${qq.img?`<img class="qimg" src="${qq.img}" alt="شكل السؤال">`:''}${body}${qq.ex&&done?(ok?`<div class="fb ok">✓ إجابة صحيحة</div>`:`<div class="fb">✗ إجابتك غير صحيحة، والصحيحة مظلّلة بالأخضر.</div>`):fb}${ex}</div>`;
 }
 async function recordProgress(lid, patch){
-  const sid=S.v.sid, pr=JSON.parse(JSON.stringify(prog(sid)));
+  const sid=S.v.sid;
+  // نقرأ أحدث نسخة قبل الكتابة حتى لا يُمحى اعتماد المعلمة أو تقدّم من جهاز آخر (لم تعد البيانات حية عند الطالبة)
+  if(S.mode==='firebase' && Store.get && !S.live){ try{ const fresh=await Store.get('progress',sid); if(fresh) S.data.progress={...S.data.progress,[sid]:Object.assign({id:sid},fresh)}; }catch(e){} }
+  const pr=JSON.parse(JSON.stringify(prog(sid)));
   pr.lessons=pr.lessons||{};
   pr.lessons[lid]=Object.assign({best:0,attempts:0,passed:false},pr.lessons[lid]||{},patch(pr.lessons[lid]||{}));
   pr.lastActive=Date.now(); delete pr.id;
