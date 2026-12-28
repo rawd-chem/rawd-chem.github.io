@@ -630,7 +630,7 @@ const S = { canEdit:false,
   mode:'loading', data:{students:{},lessons:{},progress:{},settings:{},files:{}},
   v:{screen:'home', nameDraft:'', matches:null, sid:null, lid:null, quiz:null, watched:{}, tab:'overview', g:'all', bg:'all', teacher:false, pinErr:false},
 };
-const REFS = {1:[{t:'مرجع اختبارات الفترة (محلولة)',d:'اختبارات الفترتين الأولى والثانية مع الحل، للمراجعة والمذاكرة',u:'files/chem1-period-exams.pdf'}]};
+const REFS = {1:[{t:'مرجع اختبارات الفترة (محلولة)',d:'اختبارات الفترتين الأولى والثانية مع الحل، للمراجعة والمذاكرة',u:'files/chem1-period-exams.pdf'}], 2:[{t:'مرجع اختبارات الفترة (محلولة)',d:'اختبارات الفصول والفترة الثانية مع الحل، للمراجعة والمذاكرة',u:'files/chem2-period-exams.pdf'}]};
 const refCards = st => (REFS[+st.grade]||[]).map(r=>`<a class="card msg-alert ref-card" href="${r.u}" target="_blank" rel="noopener">${ICON('book',24)}<span><b>${esc(r.t)}</b><br><small class="muted">${esc(r.d)}</small></span>${ICON('next',18)}</a>`).join('');
 const settings = () => Object.assign({pin:'وئال فيضة',passMark:66,sequential:true}, S.data.settings.main||{});
 
