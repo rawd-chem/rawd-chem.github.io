@@ -299,7 +299,7 @@ h1{font-size:30px}h2{font-size:23px}h3{font-size:19px}
 .pc-t{font-size:18px;line-height:1.45}
 .notice{display:flex;gap:12px;align-items:flex-start}.notice p{color:var(--muted);margin-top:2px}.notice .ic{color:var(--violet);margin-top:2px}
 .notice.gold{background:linear-gradient(135deg,color-mix(in srgb,#7A5CFF 9%,var(--surface)),color-mix(in srgb,#FF6AD6 8%,var(--surface)))}
-.ref-card{text-decoration:none}.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
+.ref-card{text-decoration:none}.sv-q{display:flex;flex-direction:column;gap:10px}.sv-o{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.sv-c{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line,#dde3ea);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:15px}.sv-c:has(input:checked){border-color:var(--teal,#1E6E7A);background:rgba(30,110,122,.08);font-weight:700}.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
 .msg-alert .ic{color:var(--violet)}.msg-alert span:nth-child(2){flex:1}
 .sect{display:grid;gap:12px;margin-top:6px}
 .sect-h2 h2{font-size:22px}
@@ -631,6 +631,18 @@ const S = { canEdit:false,
   v:{screen:'home', nameDraft:'', matches:null, sid:null, lid:null, quiz:null, watched:{}, tab:'overview', g:'all', bg:'all', teacher:false, pinErr:false},
 };
 const REFS = {1:[{t:'اختبارات الفترة محلولة (تغذية راجعة)',d:'اختبارات الفترتين الأولى والثانية مع الحل، لتعرفي الإجابة الصحيحة وتصحّحي أخطاءك',u:'files/chem1-period-exams.pdf'}], 2:[{t:'اختبارات الفترة محلولة (تغذية راجعة)',d:'اختبارات الفصول والفترة الثانية مع الحل، لتعرفي الإجابة الصحيحة وتصحّحي أخطاءك',u:'files/chem2-period-exams.pdf'}], 3:[{t:'اختبارات الفترة محلولة (تغذية راجعة)',d:'اختبارات الفترة والتحسين والأحماض والقواعد والأكسدة والاختزال مع الحل، لتعرفي الإجابة الصحيحة وتصحّحي أخطاءك',u:'files/chem3-period-exams.pdf'}]};
+const SURVEY_Q=['الشروح المرئية ساعدتني أفهم الدروس اللي كانت صعبة علي.','الخطة العلاجية ركّزت على المهارات اللي فعلًا أحتاجها.','صرت أقدر أذاكر وأراجع بنفسي بدون ما أنتظر الحصة.','ملاحظات المعلمة على أعمالي ساعدتني أعرف أخطائي.','المختبر الافتراضي ساعدني أفهم التجربة أكثر.','ثقتي في مادة الكيمياء زادت بعد استخدام المنصة.','المنصة سهلة الاستخدام من الجوال.','أتمنى تستمر المنصة في الفصول الجاية.'];
+const SURVEY_O=['موافقة بشدة','موافقة','محايدة','غير موافقة'];
+const surveyCard = st => prog(st.id).survey ? '' : `<button class="card msg-alert ref-card" data-act="survey">${ICON('msg',24)}<span><b>شاركينا رأيك في المنصة</b><br><small class="muted">استبيان قصير (دقيقتان) يساعدنا نطوّر المنصة</small></span>${ICON('next',18)}</button>`;
+function surveyView(){
+  const st=S.data.students[S.v.sid]; if(prog(st.id).survey) return `<section class="card"><h2>شكرًا لك ${greetFirst(st)}</h2><p class="muted">وصل رأيك، ويساعدنا كثيرًا في تطوير المنصة.</p></section>`;
+  const d=S.v.svDraft||{};
+  return `<form class="stack" data-form="survey" style="gap:14px"><section class="card"><h2 style="margin:0 0 6px">رأيك في المنصة</h2><p class="muted" style="margin:0">اختاري ما يعبّر عنك بصدق، ولا يؤثر رأيك على أي درجة.</p></section>
+  ${SURVEY_Q.map((q,i)=>`<section class="card sv-q"><b>${i+1}. ${esc(q)}</b><div class="sv-o">${SURVEY_O.map((o,j)=>`<label class="sv-c"><input type="radio" name="sv${i}" value="${j}" ${d['sv'+i]===String(j)?'checked':''}><span>${o}</span></label>`).join('')}</div></section>`).join('')}
+  <section class="card sv-q"><b>وش أكثر شي استفدتي منه في المنصة؟</b><textarea class="in" id="svT1" style="min-height:70px"></textarea></section>
+  <section class="card sv-q"><b>وش تتمنين يتحسن فيها؟</b><textarea class="in" id="svT2" style="min-height:70px"></textarea></section>
+  <button class="btn primary cta" type="submit">إرسال رأيي</button></form>`;
+}
 const refCards = st => (REFS[+st.grade]||[]).map(r=>`<a class="card msg-alert ref-card" href="${r.u}" target="_blank" rel="noopener">${ICON('book',24)}<span><b>${esc(r.t)}</b><br><small class="muted">${esc(r.d)}</small></span>${ICON('next',18)}</a>`).join('');
 const settings = () => Object.assign({pin:'وئال فيضة',passMark:66,sequential:true}, S.data.settings.main||{});
 
@@ -875,7 +887,7 @@ function render(){
   if(st && v.lid && !v.teacher) body=lessonView();
   else if(v.screen==='teacher'||v.screen==='tlogin') body=v.teacher?teacherView():teacherLogin();
   else if(!st) body = v.screen==='about'?aboutView():homeView();
-  else body = ({student:studentView,plan:planView,board:()=>boardView(false),tahsili:tahsiliView,profile:profileView,messages:messagesView,achievements:achievementsView,about:aboutView}[v.screen]||studentView)();
+  else body = ({student:studentView,plan:planView,board:()=>boardView(false),tahsili:tahsiliView,profile:profileView,messages:messagesView,achievements:achievementsView,about:aboutView,survey:surveyView}[v.screen]||studentView)();
   const withNav = !!st && !v.teacher;
   document.body.classList.toggle('has-bnav', withNav);
   const foot = (!st || v.teacher || v.screen==='about') ? `<footer class="foot"><span>إعداد وإشراف: ${TEACHER}</span><span>${SCHOOL}</span></footer>` : '';
@@ -947,6 +959,7 @@ function studentView(){
       <img src="${IMG.atom}" alt="" class="hero-art">
     </section>
     ${refCards(st)}
+    ${surveyCard(st)}
     ${x.all.total?`<section class="card progress-card">
       <div class="ring" style="--p:${x.all.pct}"><div class="num">${x.all.pct}%</div></div>
       <div class="stack" style="gap:6px"><b class="pc-t">أنجزتِ ${x.all.done} من ${x.all.total} ${x.all.total===1?'مهارة مخصصة لك':x.all.total===2?'مهارتين مخصصتين لك':'مهارات مخصصة لك'}</b>
@@ -1591,6 +1604,7 @@ const A = {
   tahsili(){ S.v.screen='tahsili'; S.v.lid=null; S.v.quiz=null; render(); scrollTo(0,0); },
   plan(){ S.v.screen='plan'; S.v.lid=null; S.v.quiz=null; render(); scrollTo(0,0); },
   achievements(){ S.v.screen='achievements'; S.v.lid=null; render(); scrollTo(0,0); },
+  survey(){ S.v.screen='survey'; S.v.lid=null; render(); scrollTo(0,0); },
   about(){ S.v.screen='about'; S.v.lid=null; render(); scrollTo(0,0); },
   async messages(){ S.v.screen='messages'; S.v.lid=null; render(); scrollTo(0,0); const st=S.data.students[S.v.sid]; if(!st) return; const pr=JSON.parse(JSON.stringify(prog(st.id))); delete pr.id; if((pr.seen||0)<(st.messages||[]).length){ pr.seen=(st.messages||[]).length; setTimeout(()=>save('progress',st.id,pr),1500); } },
   btab(e){ S.v.btab=e.dataset.t; render(); },
@@ -1684,11 +1698,18 @@ document.addEventListener('change',async ev=>{ if(ev.target.id!=='solIn') return
 document.addEventListener('input',ev=>{ const sf=ev.target.dataset?.solf; if(sf){ const [lid,i]=sf.split('|'); S.v.solDraft=S.v.solDraft||{}; (S.v.solDraft[lid]=S.v.solDraft[lid]||{})[i]=ev.target.value; } if(ev.target.id==='nameIn') S.v.nameDraft=ev.target.value; });
 document.addEventListener('change',ev=>{ if(ev.target.dataset?.labpick){ const [lid,i]=ev.target.dataset.solf.split('|'); S.v.solDraft=S.v.solDraft||{}; (S.v.solDraft[lid]=S.v.solDraft[lid]||{})[i]=ev.target.value; render(); } });
 document.addEventListener('change',ev=>{ if(ev.target.id==='sGrade'){ const box=M.querySelector('#sSkills'); const sel=[...box.querySelectorAll('input:checked')].map(i=>i.value); box.innerHTML=skillCheckboxes(+ev.target.value,sel); } });
+document.addEventListener('change',ev=>{ const n=ev.target.name; if(n&&/^sv\d+$/.test(n)){ S.v.svDraft=S.v.svDraft||{}; S.v.svDraft[n]=ev.target.value; } });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&!M.hidden) closeModal(); });
 document.addEventListener('submit',async ev=>{
   const f=ev.target; ev.preventDefault(); const k=f.dataset.form, $=s=>f.querySelector(s);
   if(k==='enter'){ if(norm(S.v.nameDraft) && norm(S.v.nameDraft)===norm(settings().pin)){ Object.assign(S.v,{nameDraft:'',matches:null,sid:null,screen:'teacher',teacher:S.mode!=='claude'}); render(); return; }
     const m=findStudents(S.v.nameDraft); if(m.length===1){ Object.assign(S.v,{sid:m[0].id,screen:'student',matches:null}); } else S.v.matches=m; render(); }
+  if(k==='survey'){ const st=S.data.students[S.v.sid]; if(!st) return; const a=SURVEY_Q.map((_,i)=>{ const r=f.querySelector(`input[name="sv${i}"]:checked`); return r?+r.value:null; });
+    const miss=a.findIndex(x=>x===null); if(miss>=0){ toast(`باقي العبارة رقم ${miss+1}`); f.querySelectorAll('.sv-q')[miss]?.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    let base=null; try{ base=Store.get?await Store.get('progress',st.id):null; }catch(e){}
+    const pr=JSON.parse(JSON.stringify(base||prog(st.id))); delete pr.id; pr.lessons=pr.lessons||{};
+    pr.survey={a,t1:$('#svT1').value.trim().slice(0,1000),t2:$('#svT2').value.trim().slice(0,1000),at:Date.now()};
+    if(await save('progress',st.id,pr)){ S.v.svDraft=null; toast('شكرًا لك، وصل رأيك'); render(); scrollTo(0,0); } return; }
   if(k==='pin'){ if(norm($('#pinIn').value)===norm(settings().pin)){ S.v.teacher=true; S.v.pinErr=false; S.v.screen='teacher'; } else S.v.pinErr=true; render(); }
   if(k==='student'){ const id=f.dataset.id||rid(); const old=S.data.students[id]||{}; const keepS={...old}; delete keepS.id; const d={...keepS,name:$('#sName').value.trim().replace(/\s+/g,' '),grade:+$('#sGrade').value,weaknesses:[...$('#sSkills').querySelectorAll('input:checked')].map(i=>i.value),excellent:$('#sExc').checked,enrichOn:$('#sEnr').checked,enrichAfterPlan:$('#sAfter').checked,tested:$('#sTested').checked||$('#sExc').checked||$('#sSkills').querySelectorAll('input:checked').length>0,score:$('#sScore').value.trim(),note:$('#sNote').value.trim(),messages:old.messages||[],createdAt:old.createdAt||Date.now()};
     if(!d.name) return; if(await save('students',id,d)){ closeModal(); toast('حُفظت بيانات الطالبة'); } }
