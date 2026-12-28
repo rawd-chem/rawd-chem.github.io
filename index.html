@@ -299,7 +299,7 @@ h1{font-size:30px}h2{font-size:23px}h3{font-size:19px}
 .pc-t{font-size:18px;line-height:1.45}
 .notice{display:flex;gap:12px;align-items:flex-start}.notice p{color:var(--muted);margin-top:2px}.notice .ic{color:var(--violet);margin-top:2px}
 .notice.gold{background:linear-gradient(135deg,color-mix(in srgb,#7A5CFF 9%,var(--surface)),color-mix(in srgb,#FF6AD6 8%,var(--surface)))}
-.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
+.ref-card{text-decoration:none}.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
 .msg-alert .ic{color:var(--violet)}.msg-alert span:nth-child(2){flex:1}
 .sect{display:grid;gap:12px;margin-top:6px}
 .sect-h2 h2{font-size:22px}
@@ -630,6 +630,8 @@ const S = { canEdit:false,
   mode:'loading', data:{students:{},lessons:{},progress:{},settings:{},files:{}},
   v:{screen:'home', nameDraft:'', matches:null, sid:null, lid:null, quiz:null, watched:{}, tab:'overview', g:'all', bg:'all', teacher:false, pinErr:false},
 };
+const REFS = {1:[{t:'مرجع اختبارات الفترة (محلولة)',d:'اختبارات الفترتين الأولى والثانية مع الحل، للمراجعة والمذاكرة',u:'files/chem1-period-exams.pdf'}]};
+const refCards = st => (REFS[+st.grade]||[]).map(r=>`<a class="card msg-alert ref-card" href="${r.u}" target="_blank" rel="noopener">${ICON('book',24)}<span><b>${esc(r.t)}</b><br><small class="muted">${esc(r.d)}</small></span>${ICON('next',18)}</a>`).join('');
 const settings = () => Object.assign({pin:'وئال فيضة',passMark:66,sequential:true}, S.data.settings.main||{});
 
 /* ---------- helpers ---------- */
@@ -944,6 +946,7 @@ function studentView(){
       <div><h1>مرحبًا ${first}</h1><p>كل خطوة صغيرة تصنع فرقًا كبيرًا.</p></div>
       <img src="${IMG.atom}" alt="" class="hero-art">
     </section>
+    ${refCards(st)}
     ${x.all.total?`<section class="card progress-card">
       <div class="ring" style="--p:${x.all.pct}"><div class="num">${x.all.pct}%</div></div>
       <div class="stack" style="gap:6px"><b class="pc-t">أنجزتِ ${x.all.done} من ${x.all.total} ${x.all.total===1?'مهارة مخصصة لك':x.all.total===2?'مهارتين مخصصتين لك':'مهارات مخصصة لك'}</b>
@@ -972,7 +975,7 @@ function planView(){
     ${en.map(l=>skillCard(l,st,lk)).join('')}</section>`);
   if(labs.length) secs.push(`<section class="sect"><div class="page-h">${ICON('flask',28,'grad-ic')}<div><h2>المختبر الافتراضي</h2><p class="muted">اختاري تجربة من مقررك، نفّذيها على المحاكاة، ثم أرسلي صورة تقريرك السريع.</p></div></div>
     ${labs.map(l=>skillCard(l,st,lk)).join('')}</section>`);
-  return secs.join('')||`<div class="card notice">${ICON('plan',26)}<div><b>لا توجد مهارات بعد</b><p>${planOf(st)==='untested'?'ستظهر خطتك بعد الاختبار.':'ستظهر هنا المهارات فور إضافتها.'}</p></div></div>`;
+  return refCards(st)+(secs.join('')||`<div class="card notice">${ICON('plan',26)}<div><b>لا توجد مهارات بعد</b><p>${planOf(st)==='untested'?'ستظهر خطتك بعد الاختبار.':'ستظهر هنا المهارات فور إضافتها.'}</p></div></div>`);
 }
 function tahsiliView(){
   const st=S.data.students[S.v.sid], x=statsOf(st), lk=lockedIds(st), L=x.a.tahsili;
