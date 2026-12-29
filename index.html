@@ -1625,7 +1625,11 @@ const A = {
   teacher(){ S.v.screen='teacher'; render(); },
   tlogout(){ S.v.teacher=false; S.v.screen='home'; render(); },
   pick(e){ Object.assign(S.v,{sid:e.dataset.id,screen:'student',lid:null,matches:null}); render(); },
-  open(e){ if(!S.v.lid) S.v.from=['student','tahsili'].includes(S.v.screen)?S.v.screen:'plan'; S.v.lid=e.dataset.id; S.v.quiz=null; S.v.retake=false; S.v.playing=null; render(); scrollTo(0,0); },
+  open(e){ if(!S.v.lid) S.v.from=['student','tahsili'].includes(S.v.screen)?S.v.screen:'plan'; S.v.lid=e.dataset.id; S.v.quiz=null; S.v.retake=false; S.v.playing=null;
+    // وحدات الفيديو فقط (بلا أسئلة): تُحسب للطالبة بمجرد فتحها حتى لا تضيع إن نسيت الضغط على زر «أنهيتُ مشاهدة الشرح»
+    const ol=S.data.lessons[S.v.lid], st0=S.v.sid&&S.data.students[S.v.sid];
+    if(st0 && !S.v.teacher && ol && ol.type==='remedial' && !(ol.quiz||[]).length && !(ol.post||[]).length && ytId(ol.youtube) && !((prog(st0.id).lessons||{})[ol.id]||{}).passed){ S.v.watched[ol.id]=true; recordProgress(ol.id,o=>({watched:true,passed:true,best:100,attempts:Math.max(1,o.attempts||0)})); }
+    render(); scrollTo(0,0); },
   back(){ S.v.lid=null; S.v.quiz=null; S.v.retake=false; S.v.playing=null; S.v.screen=S.v.from||'plan'; render(); scrollTo(0,0); },
   watchlink(e){ const id=e.dataset.id; setTimeout(()=>{ S.v.watched[id]=true; recordProgress(id,()=>({watched:true})); render(); },400); },
   startquiz(e){ const id=e.dataset.id; S.v.watched[id]=true; recordProgress(id,()=>({watched:true})); render(); },
