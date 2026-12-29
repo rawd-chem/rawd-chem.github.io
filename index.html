@@ -860,7 +860,8 @@ function skillCard(l,st,locked){ const p=prog(st.id).lessons||{}, s=lessonState(
       <div class="pbar"><i style="width:${s.pct}%"></i></div></div>
     <div class="skill-act">${isLock?`<button class="icon-btn" data-act="lockedmsg" aria-label="مقفلة">${ICON('lock',20)}</button>`:s.k==='done'?`<button class="done-mark" data-act="open" data-id="${l.id}" aria-label="أتقنتِ، افتحي الدرس">${ICON('check',22)}</button>`:`<button class="btn sm-cta" data-act="open" data-id="${l.id}">${s.k==='new'?'ابدئي':'أكملي'}</button>`}</div>
   </article>`; }
-function isLive(l,st){ if(S.v.teacher||st.test) return true; if(l.draft) return false; return !!ytId(l.youtube) || ((l.type==='tahsili'||l.type==='exam') && !!((l.quiz||[]).length||l.paper)) || (!(l.quiz||[]).length && !!(l.task||l.fields)); }
+function isLive(l,st){ if(S.v.teacher) return true; if(l.draft) return false; if(st.test) return true; // المسودات لا تظهر حتى لحسابات التجربة (تُعرض على المشرفة)
+  return !!ytId(l.youtube) || ((l.type==='tahsili'||l.type==='exam') && !!((l.quiz||[]).length||l.paper)) || (!(l.quiz||[]).length && !!(l.task||l.fields)); }
 
 function topBar(){
   const st = S.v.sid && S.data.students[S.v.sid];
