@@ -927,6 +927,14 @@ function render(){
   const foot = (!st || v.teacher || v.screen==='about') ? `<footer class="foot"><span>إعداد وإشراف: ${TEACHER}</span><span>${SCHOOL}</span></footer>` : '';
   el.innerHTML = topBar()+`<main class="screen">${body}</main>`+foot+bottomNav();
   const lead=el.querySelector('.skill:not(.locked) .sm-cta'); if(lead) lead.classList.add('primary');
+  surveyPrompt(st);
+}
+function surveyPrompt(st){
+  if(!st || S.v.teacher || st.test || S.v.lid || S.v.svAsked || !M.hidden) return;
+  if(!['student',undefined,null,''].includes(S.v.screen)) return;
+  if(!S.data.progress || !(st.id in S.data.progress) || prog(st.id).survey) return;
+  S.v.svAsked=true;
+  openModal(`<div style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center">${ICON('msg',36)}<h2 style="margin:0">شاركينا رأيك في المنصة</h2><p class="muted" style="margin:0">استبيان قصير (دقيقتان)، رأيك يساعدنا نطوّر المنصة.</p><div style="display:flex;gap:10px;width:100%"><button class="btn primary" style="flex:1" data-act="svgo">ابدئي الآن</button><button class="btn" style="flex:1" data-act="close">لاحقًا</button></div></div>`);
 }
 
 /* ---------- login ---------- */
@@ -1639,6 +1647,7 @@ const A = {
   tahsili(){ S.v.screen='tahsili'; S.v.lid=null; S.v.quiz=null; render(); scrollTo(0,0); },
   plan(){ S.v.screen='plan'; S.v.lid=null; S.v.quiz=null; render(); scrollTo(0,0); },
   achievements(){ S.v.screen='achievements'; S.v.lid=null; render(); scrollTo(0,0); },
+  svgo(){ closeModal(); A.survey(); },
   survey(){ S.v.screen='survey'; S.v.lid=null; render(); scrollTo(0,0); },
   about(){ S.v.screen='about'; S.v.lid=null; render(); scrollTo(0,0); },
   async messages(){ S.v.screen='messages'; S.v.lid=null; render(); scrollTo(0,0); const st=S.data.students[S.v.sid]; if(!st) return; const pr=JSON.parse(JSON.stringify(prog(st.id))); delete pr.id; if((pr.seen||0)<(st.messages||[]).length){ pr.seen=(st.messages||[]).length; setTimeout(()=>save('progress',st.id,pr),1500); } },
