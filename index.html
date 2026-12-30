@@ -299,7 +299,7 @@ h1{font-size:30px}h2{font-size:23px}h3{font-size:19px}
 .pc-t{font-size:18px;line-height:1.45}
 .notice{display:flex;gap:12px;align-items:flex-start}.notice p{color:var(--muted);margin-top:2px}.notice .ic{color:var(--violet);margin-top:2px}
 .notice.gold{background:linear-gradient(135deg,color-mix(in srgb,#7A5CFF 9%,var(--surface)),color-mix(in srgb,#FF6AD6 8%,var(--surface)))}
-.ref-card{text-decoration:none}.pj{display:flex;flex-direction:column;gap:10px}.pj-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.pj-h>div:first-child{display:flex;flex-direction:column;gap:2px}.pj-h b{font-size:17px}.pj-s{text-align:center;background:var(--surface2);border-radius:12px;padding:6px 12px;min-width:64px}.pj-s b{display:block;font-size:22px;line-height:1.1}.pj-s span{font-size:12px;color:var(--muted,#667)}.pj-p{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.pj-ph{display:flex;justify-content:space-between}.pj-i{display:flex;flex-direction:column;gap:6px}.pj-i>b{font-size:14px}.pj-l{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;background:var(--surface2);border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.pj-ok{margin:0;display:flex;align-items:center;gap:6px;color:#0B6B33;font-weight:700}.pj-ok.sm{font-size:14px}.pj-lab{margin:0;font-size:14px;background:#FFF7E0;border:1px solid #F0DFA8;border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:flex-start}.sv-q{display:flex;flex-direction:column;gap:10px}.sv-o{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.sv-c{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line,#dde3ea);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:15px}.sv-c:has(input:checked){border-color:var(--teal,#1E6E7A);background:rgba(30,110,122,.08);font-weight:700}.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
+.ref-card{text-decoration:none}.lib-i{display:flex;flex-direction:column;gap:8px}.lib-th{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;background:#0d1b3d;cursor:pointer}.lib-th .vthumb{width:100%;height:100%;object-fit:cover}.pj{display:flex;flex-direction:column;gap:10px}.pj-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.pj-h>div:first-child{display:flex;flex-direction:column;gap:2px}.pj-h b{font-size:17px}.pj-s{text-align:center;background:var(--surface2);border-radius:12px;padding:6px 12px;min-width:64px}.pj-s b{display:block;font-size:22px;line-height:1.1}.pj-s span{font-size:12px;color:var(--muted,#667)}.pj-p{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.pj-ph{display:flex;justify-content:space-between}.pj-i{display:flex;flex-direction:column;gap:6px}.pj-i>b{font-size:14px}.pj-l{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;background:var(--surface2);border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.pj-ok{margin:0;display:flex;align-items:center;gap:6px;color:#0B6B33;font-weight:700}.pj-ok.sm{font-size:14px}.pj-lab{margin:0;font-size:14px;background:#FFF7E0;border:1px solid #F0DFA8;border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:flex-start}.sv-q{display:flex;flex-direction:column;gap:10px}.sv-o{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.sv-c{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line,#dde3ea);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:15px}.sv-c:has(input:checked){border-color:var(--teal,#1E6E7A);background:rgba(30,110,122,.08);font-weight:700}.msg-alert{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;color:var(--ink);font-size:16px}
 .msg-alert .ic{color:var(--violet)}.msg-alert span:nth-child(2){flex:1}
 .sect{display:grid;gap:12px;margin-top:6px}
 .sect-h2 h2{font-size:22px}
@@ -664,6 +664,20 @@ function projCard(st){
     return `<div class="pj-p"><div class="pj-ph"><b>الفترة ${i?'الثانية':'الأولى'}</b><span class="muted">${arN(x.rs+x.ts)} من ١٠</span></div>${items.length?items.join(''):`<p class="pj-ok sm">${ICON('checkc',18)} مكتملة</p>`}</div>`; };
   return `<section class="card pj"><div class="pj-h"><div><b>درجة المشروع</b><small class="muted">ما ينقصك لإكمالها · اضغطي على أي درس لفتحه</small></div><div class="pj-s"><b>${arN(pj.tot)}</b><span>من ٢٠</span></div></div>${pj.pers.map(per).join('')}${lab}</section>`;
 }
+
+/* ---------- مكتبة الشروح: كل شروح الصف متاحة للمراجعة، لا تغيّر الخطة ولا الدرجة ---------- */
+const libLessons = st => lessons().filter(l=>l.type==='remedial' && +l.grade===+st.grade && ytId(l.youtube) && isLive(l,st));
+const libCard = st => libLessons(st).length ? `<button class="card msg-alert ref-card" data-act="library">${ICON('video',24)}<span><b>مكتبة الشروح</b><br><small class="muted">كل شروح ${['','الأول','الثاني','الثالث'][+st.grade]||''} ثانوي (${arN(libLessons(st).length)} شرحًا) للمراجعة في أي وقت</small></span>${ICON('next',18)}</button>` : '';
+function libraryView(){
+  const st=S.data.students[S.v.sid], ls=libLessons(st);
+  const item=l=>{ const id=ytId(l.youtube);
+    const media = S.v.libPlay===l.id && !IN_CLAUDE ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1" title="${esc(l.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+      : `<button class="lib-th" data-act="libplay" data-id="${l.id}" aria-label="تشغيل ${esc(l.title)}"><img class="vthumb" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="vshade"></span><span class="vplay">${ICON('play',30)}</span></button>`;
+    return `<section class="card lib-i"><b>${esc(l.title)}</b>${descShort(l)?`<small class="muted">${esc(descShort(l))}</small>`:''}${media}</section>`; };
+  return `<button class="backlink" data-act="home">${ICON('back',18)} العودة إلى الرئيسية</button>
+  <section class="card"><h2 style="margin:0 0 6px">مكتبة الشروح</h2><p class="muted" style="margin:0">كل شروح المادة لصفك، شاهدي ما تحتاجين مراجعته. خطتك ودرجتك لا تتغيران بالمشاهدة هنا، وتبقى وحداتك في «خطتي».</p></section>
+  ${ls.map(item).join('')}`;
+}
 const SURVEY_Q=['الشروح المرئية ساعدتني أفهم الدروس اللي كانت صعبة علي.','الخطة العلاجية ركّزت على المهارات اللي فعلًا أحتاجها.','صرت أقدر أذاكر وأراجع بنفسي بدون ما أنتظر الحصة.','ملاحظات المعلمة على أعمالي ساعدتني أعرف أخطائي.','المختبر الافتراضي ساعدني أفهم التجربة أكثر.','ثقتي في مادة الكيمياء زادت بعد استخدام المنصة.','المنصة سهلة الاستخدام من الجوال.','أتمنى تستمر المنصة في الفصول الجاية.'];
 const SURVEY_O=['موافقة بشدة','موافقة','محايدة','غير موافقة'];
 const surveyCard = st => prog(st.id).survey ? '' : `<button class="card msg-alert ref-card" data-act="survey">${ICON('msg',24)}<span><b>شاركينا رأيك في المنصة</b><br><small class="muted">استبيان قصير (دقيقتان) يساعدنا نطوّر المنصة</small></span>${ICON('next',18)}</button>`;
@@ -921,7 +935,7 @@ function render(){
   if(st && v.lid && !v.teacher) body=lessonView();
   else if(v.screen==='teacher'||v.screen==='tlogin') body=v.teacher?teacherView():teacherLogin();
   else if(!st) body = v.screen==='about'?aboutView():homeView();
-  else body = ({student:studentView,plan:planView,board:()=>boardView(false),tahsili:tahsiliView,profile:profileView,messages:messagesView,achievements:achievementsView,about:aboutView,survey:surveyView}[v.screen]||studentView)();
+  else body = ({student:studentView,plan:planView,board:()=>boardView(false),tahsili:tahsiliView,profile:profileView,messages:messagesView,achievements:achievementsView,about:aboutView,survey:surveyView,library:libraryView}[v.screen]||studentView)();
   const withNav = !!st && !v.teacher;
   document.body.classList.toggle('has-bnav', withNav);
   const foot = (!st || v.teacher || v.screen==='about') ? `<footer class="foot"><span>إعداد وإشراف: ${TEACHER}</span><span>${SCHOOL}</span></footer>` : '';
@@ -1002,6 +1016,7 @@ function studentView(){
     </section>
     ${refCards(st)}
     ${st.test?'':projCard(st)}
+    ${libCard(st)}
     ${surveyCard(st)}
     ${x.all.total?`<section class="card progress-card">
       <div class="ring" style="--p:${x.all.pct}"><div class="num">${x.all.pct}%</div></div>
@@ -1648,6 +1663,8 @@ const A = {
   plan(){ S.v.screen='plan'; S.v.lid=null; S.v.quiz=null; render(); scrollTo(0,0); },
   achievements(){ S.v.screen='achievements'; S.v.lid=null; render(); scrollTo(0,0); },
   svgo(){ closeModal(); A.survey(); },
+  library(){ S.v.screen='library'; S.v.lid=null; S.v.libPlay=null; render(); scrollTo(0,0); },
+  libplay(e){ S.v.libPlay=e.dataset.id; render(); },
   survey(){ S.v.screen='survey'; S.v.lid=null; render(); scrollTo(0,0); },
   about(){ S.v.screen='about'; S.v.lid=null; render(); scrollTo(0,0); },
   async messages(){ S.v.screen='messages'; S.v.lid=null; render(); scrollTo(0,0); const st=S.data.students[S.v.sid]; if(!st) return; const pr=JSON.parse(JSON.stringify(prog(st.id))); delete pr.id; if((pr.seen||0)<(st.messages||[]).length){ pr.seen=(st.messages||[]).length; setTimeout(()=>save('progress',st.id,pr),1500); } },
